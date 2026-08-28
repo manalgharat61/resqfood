@@ -1,0 +1,1 @@
+self.__REACT_LOADABLE_MANIFEST="{\"components\\\\VolunteerPortal.tsx -> ./MapWidget\":{\"id\":\"components\\\\VolunteerPortal.tsx -> ./MapWidget\",\"files\":[\"static/chunks/_app-pages-browser_src_components_MapWidget_tsx.js\"]}}"
