@@ -113,34 +113,39 @@ export default function DonorPortal() {
     const lat = parseFloat(formData.latitude) || 19.8245;
     const lng = parseFloat(formData.longitude) || 72.7512;
 
-    const success = await addListing({
-      donorName: formData.donorName,
-      donorPhone: formData.donorPhone,
-      location: [lat, lng],
-      address: formData.address,
-      foodTitle: formData.foodTitle,
-      foodType: formData.foodType,
-      servings: formData.servings,
-      isVeg: formData.isVeg,
-      expiryTime: new Date(Date.now() + formData.expiryHours * 3600 * 1000),
-      expiryHours: formData.expiryHours,
-      urgency: formData.expiryHours <= 1 ? "high" : formData.expiryHours <= 3 ? "medium" : "low",
-      imageUrl: formData.imageUrl
-    });
-    
-    if (success) {
-      toast.success("Surplus Food Alert Broadcasted!", {
-        icon: '🚀',
-        style: {
-          borderRadius: '10px',
-          background: '#10b981',
-          color: '#fff',
-        },
+    try {
+      const success = await addListing({
+        donorName: formData.donorName,
+        donorPhone: formData.donorPhone,
+        location: [lat, lng],
+        address: formData.address,
+        foodTitle: formData.foodTitle,
+        foodType: formData.foodType,
+        servings: formData.servings,
+        isVeg: formData.isVeg,
+        expiryTime: new Date(Date.now() + formData.expiryHours * 3600 * 1000),
+        expiryHours: formData.expiryHours,
+        urgency: formData.expiryHours <= 1 ? "high" : formData.expiryHours <= 3 ? "medium" : "low",
+        imageUrl: formData.imageUrl
       });
-      // Fallback for systems where toast isn't visible
-      alert("Food donation posted successfully!");
-    } else {
-      return; // Stop execution on failure
+      
+      if (success) {
+        toast.success("Surplus Food Alert Broadcasted!", {
+          icon: '🚀',
+          style: {
+            borderRadius: '10px',
+            background: '#10b981',
+            color: '#fff',
+          },
+        });
+      } else {
+        toast.error("Failed to submit food donation.");
+        return;
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("An unexpected error occurred.");
+      return;
     }
     
     // Reset form

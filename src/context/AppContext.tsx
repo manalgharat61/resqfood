@@ -27,7 +27,7 @@ export interface AppState {
   role: Role;
   setRole: (role: Role) => void;
   listings: FoodListing[];
-  addListing: (listing: Omit<FoodListing, "id">) => void;
+  addListing: (formData: any) => Promise<boolean>;
   claimListing: (id: string) => void;
   metrics: { mealsRescued: number; co2Prevented: number; donorsConnected: number };
   activeRoute: FoodListing | null;
