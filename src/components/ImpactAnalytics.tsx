@@ -1,11 +1,67 @@
 "use client";
 
-import { useAppContext } from "@/context/AppContext";
-import { X, TrendingUp, Users, Leaf, ArrowRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { X, TrendingUp, Users, Leaf, ArrowRight, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function ImpactAnalytics({ onClose }: { onClose: () => void }) {
-  const { metrics } = useAppContext();
+  const [stats, setStats] = useState({
+    totalMeals: 0,
+    co2Prevented: 0,
+    activeDonors: 0,
+    loading: true,
+  });
+
+  useEffect(() => {
+    async function calculateRealImpact() {
+      try {
+        const { data, error } = await supabase
+          .from('donations')
+          .select('servings, donor_name, status');
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+          // 1. Total meals = Sum of all servings recorded in the database
+          const totalMeals = data.reduce((acc, curr) => acc + (Number(curr.servings) || 0), 0);
+          
+          // 2. CO2 Prevented = 0.28 kg per meal rescued (UN FAO food waste emission standard)
+          const co2 = Number((totalMeals * 0.28).toFixed(1));
+
+          // 3. Unique active donors in the database
+          const uniqueDonors = new Set(data.map((d) => d.donor_name?.trim().toLowerCase()).filter(Boolean)).size;
+
+          setStats({
+            totalMeals,
+            co2Prevented: co2,
+            activeDonors: uniqueDonors,
+            loading: false,
+          });
+        } else {
+          setStats({
+            totalMeals: 0,
+            co2Prevented: 0,
+            activeDonors: 0,
+            loading: false,
+          });
+        }
+      } catch (err) {
+        console.error('Failed to calculate impact stats:', err);
+        setStats((prev) => ({ ...prev, loading: false }));
+      }
+    }
+
+    calculateRealImpact();
+
+    const channel = supabase.channel('realtime_impact_stats')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'donations' }, () => {
+        calculateRealImpact();
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel) };
+  }, []);
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
@@ -34,7 +90,9 @@ export default function ImpactAnalytics({ onClose }: { onClose: () => void }) {
               </div>
               <div className="relative z-10">
                 <div className="text-emerald-600 mb-2 flex justify-center"><TrendingUp size={32} /></div>
-                <div className="text-4xl font-black text-emerald-900 mb-1">{metrics.mealsRescued.toLocaleString()}</div>
+                <div className="text-4xl font-black text-emerald-900 mb-1">
+                  {stats.loading ? <Loader2 className="animate-spin inline" size={24} /> : stats.totalMeals.toLocaleString()}
+                </div>
                 <div className="text-sm font-semibold text-emerald-700 uppercase tracking-wide">Total Meals Rescued</div>
               </div>
             </div>
@@ -45,7 +103,9 @@ export default function ImpactAnalytics({ onClose }: { onClose: () => void }) {
               </div>
               <div className="relative z-10">
                 <div className="text-teal-600 mb-2 flex justify-center"><Leaf size={32} /></div>
-                <div className="text-4xl font-black text-teal-900 mb-1">{metrics.co2Prevented.toLocaleString()}</div>
+                <div className="text-4xl font-black text-teal-900 mb-1">
+                  {stats.loading ? <Loader2 className="animate-spin inline" size={24} /> : stats.co2Prevented.toLocaleString()}
+                </div>
                 <div className="text-sm font-semibold text-teal-700 uppercase tracking-wide">KG CO₂ Prevented</div>
               </div>
             </div>
@@ -56,7 +116,9 @@ export default function ImpactAnalytics({ onClose }: { onClose: () => void }) {
               </div>
               <div className="relative z-10">
                 <div className="text-blue-600 mb-2 flex justify-center"><Users size={32} /></div>
-                <div className="text-4xl font-black text-blue-900 mb-1">{metrics.donorsConnected.toLocaleString()}</div>
+                <div className="text-4xl font-black text-blue-900 mb-1">
+                  {stats.loading ? <Loader2 className="animate-spin inline" size={24} /> : stats.activeDonors.toLocaleString()}
+                </div>
                 <div className="text-sm font-semibold text-blue-700 uppercase tracking-wide">Active Donors</div>
               </div>
             </div>
